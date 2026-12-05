@@ -108,9 +108,10 @@ export async function POST(request: Request) {
       .filter((v, i, arr) => arr.indexOf(v) === i)
       .join(', ');
 
+    let directScrapedListings: PropertyListing[] = [];
+
     // =========================================================================
-    // PATH A: DIRECT LIVE PORTAL SCRAPING FOR ARMENIA (30-60+ 100% REAL HOUSES,
-    // REAL PHOTOS, 100% WORKING DIRECT LINKS — ZERO HALLUCINATIONS, ~3 SECONDS!)
+    // PATH A: DIRECT LIVE PORTAL SCRAPING FOR ARMENIA (REAL PHOTOS & DIRECT URLs)
     // =========================================================================
     if (isArmeniaDestination(country, destination, city)) {
       const scraped = await scrapeMyRealtyArmenia(preferences, page);
@@ -129,7 +130,7 @@ export async function POST(request: Request) {
         // Keep up to 80 real matching houses per wave!
         const topReal = scored.slice(0, 80);
 
-        const listings: PropertyListing[] = topReal
+        directScrapedListings = topReal
           .map(({ item, score, dealRating, dealExplanation }) => {
             const districtLabel =
               item.district === 'Center'
@@ -231,29 +232,33 @@ export async function POST(request: Request) {
           })
           .filter((x): x is PropertyListing => x !== null);
 
-        const avgPriceEur = Math.round(
-          listings.reduce((acc, l) => acc + l.priceEur, 0) /
-            Math.max(1, listings.length)
-        );
+        // If we already found >= 12 real direct houses, return immediately!
+        // Otherwise fall through to ALSO combine with live Google Search results (list.am, estate.am, etc.)
+        if (directScrapedListings.length >= 12) {
+          const avgPriceEur = Math.round(
+            directScrapedListings.reduce((acc, l) => acc + l.priceEur, 0) /
+              Math.max(1, directScrapedListings.length)
+          );
 
-        const responsePayload: SearchResponse = {
-          listings,
-          searchSummary: `Direkt live geladen: ${listings.length} echte, aktuell gelistete Immobilien aus Armenien (Welle ${page}) mit Original-Fotos und verifizierten Direktlinks zu jedem einzelnen Haus! Klicke unten jederzeit auf „+30 weitere Häuser laden“ für die nächsten Seiten.`,
-          marketOverview: `Durchschnittspreis dieser Live-Auswahl: ca. ${new Intl.NumberFormat('de-DE').format(avgPriceEur)} €. Alle Links führen direkt zum jeweiligen Original-Inserat — keine kaputten Links, keine Startseiten-Umwege.`,
-          sourcesUsed: [
-            {
-              title: `myrealty.am Live-Feed (Seite ${(page - 1) * 2 + 1}–${page * 2})`,
-              url: `https://myrealty.am/en/for-sale/houses?page=${(page - 1) * 2 + 1}`,
-            },
-          ],
-          portalLinks: ARMENIA_PORTALS,
-          destination: destination || targetPlace,
-          country: 'Armenien',
-          localCurrency: 'AMD',
-          page,
-        };
+          const responsePayload: SearchResponse = {
+            listings: directScrapedListings,
+            searchSummary: `Direkt live geladen: ${directScrapedListings.length} echte, aktuell gelistete Immobilien aus Armenien (Welle ${page}) mit Original-Fotos und verifizierten Direktlinks zu jedem einzelnen Haus!`,
+            marketOverview: `Durchschnittspreis dieser Live-Auswahl: ca. ${new Intl.NumberFormat('de-DE').format(avgPriceEur)} €. Alle Links führen direkt zum jeweiligen Original-Inserat.`,
+            sourcesUsed: [
+              {
+                title: `myrealty.am Live-Feed (Welle ${page})`,
+                url: `https://myrealty.am/en/for-sale/houses?page=${(page - 1) * 8 + 1}`,
+              },
+            ],
+            portalLinks: ARMENIA_PORTALS,
+            destination: destination || targetPlace,
+            country: 'Armenien',
+            localCurrency: 'AMD',
+            page,
+          };
 
-        return NextResponse.json(responsePayload);
+          return NextResponse.json(responsePayload);
+        }
       }
     }
 
@@ -571,13 +576,15 @@ ${JSON.stringify(sources, null, 2)}`,
         ? enrichedListings.filter((l) => l.priceEur <= Math.round(maxBudgetEur * 1.1))
         : enrichedListings;
 
-    const finalListings =
-      filteredEnriched.length > 0 ? filteredEnriched : enrichedListings;
+    const combinedFinal = [
+      ...directScrapedListings,
+      ...(filteredEnriched.length > 0 ? filteredEnriched : enrichedListings),
+    ];
 
-    finalListings.sort((a, b) => b.matchScore - a.matchScore);
+    combinedFinal.sort((a, b) => b.matchScore - a.matchScore);
 
     const responsePayload: SearchResponse = {
-      listings: finalListings,
+      listings: combinedFinal,
       searchSummary:
         searchSummary ||
         `Wir haben ${enrichedListings.length} vielfältige Immobilien in ${targetPlace} über mehrere Portale hinweg gefunden.`,
