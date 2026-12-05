@@ -4,6 +4,7 @@ import { resolveCoordinates } from '@/lib/geo';
 import { getFallbackImages, tryFetchOgImage } from '@/lib/image-fetcher';
 import {
   computeRealMatchScore,
+  extractMaxBudgetEur,
   scrapeMyRealtyArmenia,
   verifyUrlAlive,
 } from '@/lib/live-scrapers';
@@ -570,7 +571,7 @@ ${JSON.stringify(sources, null, 2)}`,
       })
     );
 
-    const maxBudgetEur = Number(preferences.budgetMaxEur) || 0;
+    const maxBudgetEur = extractMaxBudgetEur(preferences);
     const filteredEnriched =
       maxBudgetEur > 0
         ? enrichedListings.filter((l) => l.priceEur <= Math.round(maxBudgetEur * 1.1))

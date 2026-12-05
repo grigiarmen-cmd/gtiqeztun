@@ -23,6 +23,49 @@ export interface ScrapedRawProperty {
 
 const USD_TO_EUR = 0.92;
 
+export function extractMaxBudgetEur(preferences: UserPreferences): number {
+  if (!preferences || typeof preferences !== 'object') return 0;
+
+  // Check exact known keys first, then any key mentioning budget/price/preis
+  const candidateKeys = [
+    'budgetMaxEur',
+    'budgetMax',
+    'maxBudgetEur',
+    'maxBudget',
+    'budget',
+    ...Object.keys(preferences).filter((k) => {
+      const lower = k.toLowerCase();
+      return (
+        (lower.includes('budget') ||
+          lower.includes('price') ||
+          lower.includes('preis')) &&
+        !lower.includes('min')
+      );
+    }),
+  ];
+
+  for (const key of candidateKeys) {
+    const raw = preferences[key];
+    if (raw === undefined || raw === null || raw === '') continue;
+    if (typeof raw === 'number' && Number.isFinite(raw) && raw >= 1000) {
+      return raw;
+    }
+    const str = String(raw).trim().toLowerCase();
+    // Handle "100k" -> 100000
+    const kMatch = str.match(/(\d+(?:[.,]\d+)?)\s*k\b/);
+    if (kMatch) {
+      const n = Number(kMatch[1].replace(',', '.')) * 1000;
+      if (Number.isFinite(n) && n >= 1000) return Math.round(n);
+    }
+    // Strip dots/spaces/currency symbols used as thousands separators ("100.000 €" -> 100000)
+    const digitsOnly = str.replace(/[^\d]/g, '');
+    const n = Number(digitsOnly);
+    if (Number.isFinite(n) && n >= 1000) return n;
+  }
+
+  return 0;
+}
+
 function decodeHtmlEntities(str: string): string {
   return str
     .replace(/&amp;/g, '&')
@@ -192,7 +235,7 @@ export async function scrapeMyRealtyArmenia(
   // property_type on myrealty.am: 1 = Apartment, 2 = House, 4 = Land
   const propertyTypeId = isApartment ? '1' : isLand ? '4' : '2';
 
-  const maxBudgetEur = Number(preferences.budgetMaxEur) || 0;
+  const maxBudgetEur = extractMaxBudgetEur(preferences);
   const maxBudgetUsd =
     maxBudgetEur > 0 ? Math.round(maxBudgetEur / USD_TO_EUR) : 0;
 
@@ -357,7 +400,7 @@ export function computeRealMatchScore(
 } {
   let score = 78;
 
-  const maxBudget = Number(preferences.budgetMaxEur) || 0;
+  const maxBudget = extractMaxBudgetEur(preferences);
   if (maxBudget > 0) {
     if (item.priceEur <= maxBudget) {
       score += 12;
