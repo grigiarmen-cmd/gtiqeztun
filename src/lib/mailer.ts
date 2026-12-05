@@ -1,4 +1,4 @@
-import nodemailer from 'nodemailer';
+﻿import nodemailer from 'nodemailer';
 import type { PropertyListing } from './types';
 
 export interface EmailSendResult {
@@ -17,10 +17,10 @@ export async function sendPriceAlertEmail(
   const user = process.env.SMTP_USER;
   const pass = process.env.SMTP_PASS;
   const port = Number(process.env.SMTP_PORT) || 587;
-  const from = process.env.SMTP_FROM || user || 'alerts@gtnelqotun.app';
+  const from = process.env.SMTP_FROM || user || 'alerts@gtiqeztun.app';
 
   const topMatches = matches.slice(0, 5);
-  const subject = `🏡 gtnelqotun Preis-Alert: ${matches.length} Häuser in ${destination} bis ${new Intl.NumberFormat('de-DE').format(maxPriceEur)} €`;
+  const subject = `🏡 gtiqeztun Preis-Alert: ${matches.length} Häuser in ${destination} bis ${new Intl.NumberFormat('de-DE').format(maxPriceEur)} €`;
 
   const htmlRows = topMatches
     .map(
@@ -40,7 +40,7 @@ export async function sendPriceAlertEmail(
 
   const html = `
     <div style="max-width:600px;margin:0 auto;font-family:sans-serif;">
-      <h2 style="color:#D96B43;">gtnelqotun — Neue passende Häuser gefunden!</h2>
+      <h2 style="color:#D96B43;">gtiqeztun — Neue passende Häuser gefunden!</h2>
       <p>Für deinen Preis-Alert in <strong>${destination}</strong> (max. ${new Intl.NumberFormat('de-DE').format(maxPriceEur)} €) wurden <strong>${matches.length} passende Immobilien</strong> gefunden:</p>
       ${htmlRows}
     </div>

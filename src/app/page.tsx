@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import dynamic from 'next/dynamic';
 import { useEffect, useMemo, useState } from 'react';
@@ -51,9 +51,9 @@ const PropertyMap = dynamic(
 );
 
 const WELCOME_MESSAGES: Record<BuddyLanguage, string> = {
-  de: 'Willkommen bei gtnelqotun! 🏡 Sag mir einfach, in welchem Land oder welcher Stadt ihr ein Haus sucht (z. B. Armenien, Spanien, Jemen, Japan oder irgendwo sonst auf der Welt) — ich schicke dir sofort ein maßgeschneidertes Profi-Formular und lade dir echte, aktuell gelistete Häuser mit Original-Fotos & Direktlinks.',
-  hy: 'Բարի գալուստ gtnelqotun։ 🏡 Պարզապես գրիր, թե որ երկրում կամ քաղաքում եք տուն փնտրում (օրինակ՝ Հայաստան, Երևան, Կենտրոն, Արաբկիր կամ աշխարհի ցանկացած վայր) — ես անմիջապես կուղարկեմ մանրամասն ձևաթուղթ և կբեռնեմ իրական, ակտիվ տների հայտարարություններ՝ իրական նկարներով ու ուղիղ հղումներով։',
-  en: 'Welcome to gtnelqotun! 🏡 Just tell me which country or city you are looking for a home in — I will send you a tailored house-buying form and load real, active listings with original photos & direct links.',
+  de: 'Willkommen bei gtiqeztun! 🏡 Sag mir einfach, in welchem Land oder welcher Stadt ihr ein Haus sucht (z. B. Armenien, Spanien, Jemen, Japan oder irgendwo sonst auf der Welt) — ich schicke dir sofort ein maßgeschneidertes Profi-Formular und lade dir echte, aktuell gelistete Häuser mit Original-Fotos & Direktlinks.',
+  hy: 'Բարի գալուստ gtiqeztun։ 🏡 Պարզապես գրիր, թե որ երկրում կամ քաղաքում եք տուն փնտրում (օրինակ՝ Հայաստան, Երևան, Կենտրոն, Արաբկիր կամ աշխարհի ցանկացած վայր) — ես անմիջապես կուղարկեմ մանրամասն ձևաթուղթ և կբեռնեմ իրական, ակտիվ տների հայտարարություններ՝ իրական նկարներով ու ուղիղ հղումներով։',
+  en: 'Welcome to gtiqeztun! 🏡 Just tell me which country or city you are looking for a home in — I will send you a tailored house-buying form and load real, active listings with original photos & direct links.',
 };
 
 const INITIAL_MESSAGE: ChatMessage = {
@@ -97,11 +97,11 @@ export default function HomePage() {
   // Restore theme, local favorites, and logged-in user session
   useEffect(() => {
     try {
-      const savedFavs = localStorage.getItem('gtnelqotun_favorites');
+      const savedFavs = localStorage.getItem('gtiqeztun_favorites');
       if (savedFavs) {
         setFavorites(JSON.parse(savedFavs));
       }
-      const savedTheme = localStorage.getItem('gtnelqotun_theme');
+      const savedTheme = localStorage.getItem('gtiqeztun_theme');
       if (savedTheme === 'dark') {
         setIsDark(true);
         document.documentElement.classList.add('dark');
@@ -129,7 +129,7 @@ export default function HomePage() {
       const next = !prev;
       document.documentElement.classList.toggle('dark', next);
       try {
-        localStorage.setItem('gtnelqotun_theme', next ? 'dark' : 'light');
+        localStorage.setItem('gtiqeztun_theme', next ? 'dark' : 'light');
       } catch {
         // ignore
       }
@@ -139,7 +139,7 @@ export default function HomePage() {
 
   const persistFavorites = (next: PropertyListing[]) => {
     try {
-      localStorage.setItem('gtnelqotun_favorites', JSON.stringify(next));
+      localStorage.setItem('gtiqeztun_favorites', JSON.stringify(next));
     } catch {
       // ignore
     }

@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -83,7 +83,7 @@ export function OnboardingChat({
           </div>
           <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#141413] dark:text-white leading-tight">
             Sag mir wohin —{' '}
-            <span className="text-[#D96B43]">gtnelqotun</span> findet dein Haus.
+            <span className="text-[#D96B43]">gtiqeztun</span> findet dein Haus.
           </h1>
           <p className="mt-3 text-sm sm:text-base text-stone-600 dark:text-zinc-400 max-w-2xl mx-auto">
             Ob Auswandern nach Armenien, Strandhaus in Spanien oder Familienhaus
@@ -178,7 +178,7 @@ export function OnboardingChat({
             <div className="px-4 py-3 rounded-2xl bg-[#D96B43]/10 border border-[#D96B43]/30 text-sm text-[#141413] dark:text-zinc-100 flex items-center gap-2.5">
               <Loader2 className="w-4 h-4 animate-spin text-[#D96B43]" />
               <span>
-                <strong>gtnelqotun</strong> durchforstet gerade weltweite
+                <strong>gtiqeztun</strong> durchforstet gerade weltweite
                 Immobilienportale, übersetzt Inserate und berechnet deine
                 Match-Scores...
               </span>

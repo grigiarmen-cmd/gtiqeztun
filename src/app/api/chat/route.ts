@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+﻿import { NextResponse } from 'next/server';
 import { extractJson, generateWithFallback } from '@/lib/gemini';
 import type { BuddyLanguage, DynamicFormSchema } from '@/lib/types';
 
@@ -23,7 +23,7 @@ function getChatLanguageRule(language: BuddyLanguage): string {
   return `SPRACHE: Antworte standardmäßig auf Deutsch. WICHTIG: Wenn der Nutzer fragt, ob du Armenisch kannst (z. B. "kannst du auch armenisch"), oder auf Armenisch schreibt (armenische Schrift oder lateinisch wie "barev"), antworte SOFORT herzlich auf fließendem Armenisch (Հայերեն) und biete an, auf Armenisch weiterzumachen — sag NIEMALS "lass uns lieber auf Deutsch weitermachen"!`;
 }
 
-const SYSTEM_PROMPT = `Du bist der freundliche, extrem gründliche KI-Immobilien-Berater von "gtnelqotun" (armenisch für "Finde dein Haus").
+const SYSTEM_PROMPT = `Du bist der freundliche, extrem gründliche KI-Immobilien-Berater von "gtiqeztun" (armenisch für "Finde dein Haus").
 Deine Aufgabe: Nutzern weltweit helfen, die große Lebensentscheidung "Haus kaufen" perfekt vorzubereiten — egal ob zum Auswandern nach Armenien, Jemen, Spanien, Japan, USA, Deutschland oder irgendwo sonst auf der Welt.
 
 WICHTIG: Antworte IMMER als valides JSON-Objekt mit exakt dieser Struktur:

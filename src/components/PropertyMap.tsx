@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useEffect, useRef } from 'react';
 import L from 'leaflet';
@@ -61,7 +61,7 @@ export function PropertyMap({
 
       const priceLabel = formatPrice(property, currency);
       const icon = L.divIcon({
-        className: 'gtnelqotun-map-pin',
+        className: 'gtiqeztun-map-pin',
         html: `<div style="background:#D96B43;color:#fff;font-weight:800;font-size:11px;padding:4px 9px;border-radius:9999px;border:2px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,0.28);white-space:nowrap;cursor:pointer;">${priceLabel}</div>`,
         iconSize: [90, 28],
         iconAnchor: [45, 14],

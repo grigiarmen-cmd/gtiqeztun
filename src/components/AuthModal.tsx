@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useState } from 'react';
 import {
@@ -77,8 +77,8 @@ export function AuthModal({ onSuccess, onClose }: AuthModalProps) {
             </div>
             <h2 className="text-xl font-extrabold">
               {mode === 'register'
-                ? 'Konto bei gtnelqotun erstellen'
-                : 'Bei gtnelqotun anmelden'}
+                ? 'Konto bei gtiqeztun erstellen'
+                : 'Bei gtiqeztun anmelden'}
             </h2>
           </div>
           <button

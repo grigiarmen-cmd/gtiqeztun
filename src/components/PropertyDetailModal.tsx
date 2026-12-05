@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useState } from 'react';
 import {
@@ -300,7 +300,7 @@ export function PropertyDetailModal({
             <div className="rounded-2xl bg-gradient-to-br from-[#D96B43]/10 via-[#D96B43]/5 to-transparent border border-[#D96B43]/25 p-5 space-y-2.5">
               <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#D96B43]">
                 <Sparkles className="w-4 h-4" />
-                <span>gtnelqotun KI-Einschätzung & Deal-Check</span>
+                <span>gtiqeztun KI-Einschätzung & Deal-Check</span>
               </div>
               <p className="text-sm leading-relaxed text-stone-800 dark:text-zinc-200">
                 {property.aiSummary}

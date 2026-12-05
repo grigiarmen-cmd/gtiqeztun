@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUp, Bot, Languages, Loader2, Sparkles, User } from 'lucide-react';
@@ -38,12 +38,12 @@ const QUICK_PROMPTS_BY_LANG: Record<BuddyLanguage, string[]> = {
 
 const WELCOME_BY_LANG = (lang: BuddyLanguage, title: string, city: string) => {
   if (lang === 'hy') {
-    return `Բարև՛։ Ես քո **gtnelqotun** ԱԲ ընկերն եմ՝ **${title}** (${city}) տան համար։ Հարցրու ինձ ամեն ինչ՝ գնի, թաղամասի, ռիսկերի մասին, կամ ես կարող եմ անմիջապես նամակ գրել վաճառողին։`;
+    return `Բարև՛։ Ես քո **gtiqeztun** ԱԲ ընկերն եմ՝ **${title}** (${city}) տան համար։ Հարցրու ինձ ամեն ինչ՝ գնի, թաղամասի, ռիսկերի մասին, կամ ես կարող եմ անմիջապես նամակ գրել վաճառողին։`;
   }
   if (lang === 'en') {
-    return `Hey! I'm your **gtnelqotun** AI Buddy for **${title}** (${city}). Ask me anything about price fairness, risks, neighborhood, or let me draft a message to the seller!`;
+    return `Hey! I'm your **gtiqeztun** AI Buddy for **${title}** (${city}). Ask me anything about price fairness, risks, neighborhood, or let me draft a message to the seller!`;
   }
-  return `Hey! Ich bin dein **gtnelqotun** KI-Buddy für **${title}** (${city}). Frag mich alles auf Deutsch oder Armenisch (Հայերեն) zu Preis, Lage, Risiken oder Makler-Nachrichten!`;
+  return `Hey! Ich bin dein **gtiqeztun** KI-Buddy für **${title}** (${city}). Frag mich alles auf Deutsch oder Armenisch (Հայերեն) zu Preis, Lage, Risiken oder Makler-Nachrichten!`;
 };
 
 const PLACEHOLDER_BY_LANG: Record<BuddyLanguage, string> = {

@@ -1,4 +1,4 @@
-import crypto from 'node:crypto';
+﻿import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { PriceAlert, PropertyListing, UserProfile } from './types';
@@ -15,14 +15,14 @@ interface DatabaseSchema {
 }
 
 const DATA_DIR = path.join(process.cwd(), 'data');
-const DB_PATH = path.join(DATA_DIR, 'gtnelqotun-db.json');
-export const SESSION_COOKIE_NAME = 'gtnelqotun_session';
+const DB_PATH = path.join(DATA_DIR, 'gtiqeztun-db.json');
+export const SESSION_COOKIE_NAME = 'gtiqeztun_session';
 
 function getAuthSecret(): string {
   return (
     process.env.AUTH_SECRET ||
     process.env.GEMINI_API_KEY ||
-    'gtnelqotun-local-dev-secret-change-in-prod'
+    'gtiqeztun-local-dev-secret-change-in-prod'
   );
 }
 

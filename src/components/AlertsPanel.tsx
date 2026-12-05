@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useState } from 'react';
 import {
@@ -126,7 +126,7 @@ export function AlertsPanel({
             Melde dich an für synchronisierte E-Mail-Preis-Alerts
           </h2>
           <p className="text-xs sm:text-sm text-stone-500 dark:text-zinc-400 max-w-md mx-auto">
-            Mit deinem kostenlosen gtnelqotun-Konto werden deine Preis-Alerts
+            Mit deinem kostenlosen gtiqeztun-Konto werden deine Preis-Alerts
             und deine Merkliste weltweit über alle Geräte hinweg synchronisiert.
           </p>
           <button

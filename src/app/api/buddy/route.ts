@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+﻿import { NextResponse } from 'next/server';
 import { generateWithFallback } from '@/lib/gemini';
 import type {
   BuddyLanguage,
@@ -20,12 +20,12 @@ function getLanguageInstruction(language: BuddyLanguage): string {
     return `SPRACHE / ԼԵԶՈՒ: Antworte AUSSCHLIESSLICH auf 100 % reinem, grammatikalisch korrektem, natürlichem Ostarmenisch (Հայերեն, NUR armenisches Alphabet!).
 SEHR WICHTIG:
 - Mische NIEMALS lateinische oder kyrillische Buchstaben mitten in armenische Wörter (KEIN "ընտaniքիդ", KEIN "ԱրիИ").
-- DU SELBST bist "gtnelqotun" (der KI-Assistent). Nenne NIEMALS den Nutzer "gtnelqotun"! Begrüße den Nutzer einfach freundlich (z. B. "Բարև՛" oder "Բարև Ձեզ").`;
+- DU SELBST bist "gtiqeztun" (der KI-Assistent). Nenne NIEMALS den Nutzer "gtiqeztun"! Begrüße den Nutzer einfach freundlich (z. B. "Բարև՛" oder "Բարև Ձեզ").`;
   }
   if (language === 'en') {
-    return `LANGUAGE: Respond in friendly, clear English. YOU are "gtnelqotun" — never call the user "gtnelqotun". If the user writes in Armenian, reply in 100% pure, clean Eastern Armenian (Հայերեն) without mixing Latin or Cyrillic letters.`;
+    return `LANGUAGE: Respond in friendly, clear English. YOU are "gtiqeztun" — never call the user "gtiqeztun". If the user writes in Armenian, reply in 100% pure, clean Eastern Armenian (Հայերեն) without mixing Latin or Cyrillic letters.`;
   }
-  return `SPRACHE: Antworte standardmäßig auf Deutsch. DU SELBST bist "gtnelqotun" — nenne NIEMALS den Nutzer "gtnelqotun"!
+  return `SPRACHE: Antworte standardmäßig auf Deutsch. DU SELBST bist "gtiqeztun" — nenne NIEMALS den Nutzer "gtiqeztun"!
 WICHTIG: Wenn der Nutzer dir auf Armenisch schreibt (armenische Schrift oder lateinisch), antworte ihm automatisch auf 100 % reinem, fehlerfreiem Ostarmenisch (Հայերեն) ohne kyrillische oder lateinische Buchstaben mitten in armenischen Wörtern!`;
 }
 
@@ -52,7 +52,7 @@ export async function POST(request: Request) {
       }
 
       const { text } = await generateWithFallback({
-        systemInstruction: `Du bist der persönliche Immobilien-KI-Buddy von "gtnelqotun".
+        systemInstruction: `Du bist der persönliche Immobilien-KI-Buddy von "gtiqeztun".
 ${langRule}
 Vergleiche die ausgewählten Immobilien ehrlich, direkt und klar strukturiert.
 Nenne am Ende einen klaren Favoriten passend zu den Nutzer-Wünschen.
@@ -99,7 +99,7 @@ Gib eine ehrliche, praxisnahe Vergleichs-Analyse und eine klare Kauf- bzw. Besic
       .join('\n');
 
     const { text } = await generateWithFallback({
-      systemInstruction: `Du bist der persönliche Immobilien-KI-Buddy von "gtnelqotun" und schaust dir gerade GEMEINSAM mit dem Nutzer dieses konkrete Haus an.
+      systemInstruction: `Du bist der persönliche Immobilien-KI-Buddy von "gtiqeztun" und schaust dir gerade GEMEINSAM mit dem Nutzer dieses konkrete Haus an.
 ${langRule}
 Sei locker, kompetent, ehrlich und konkret — wie ein erfahrener Freund, der sich weltweit mit Immobilien und Auswandern auskennt.
 Wenn der Nutzer nach einer Nachricht an den Makler/Verkäufer fragt, schreibe sie in der passenden Landessprache (z. B. Armenisch / Russisch / Englisch) plus Übersetzung.

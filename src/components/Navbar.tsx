@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import {
   Bell,
@@ -71,7 +71,7 @@ export function Navbar({
           <div className="leading-tight hidden sm:block">
             <div className="flex items-center gap-1.5">
               <span className="font-extrabold text-lg tracking-tight">
-                gtnelqotun
+                gtiqeztun
               </span>
               <span className="inline-flex items-center gap-0.5 text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-[#D96B43]/15 text-[#D96B43]">
                 <Sparkles className="w-2.5 h-2.5" /> KI

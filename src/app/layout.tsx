@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+﻿import type { Metadata } from 'next';
 import { Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
 
@@ -9,7 +9,7 @@ const jakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: 'gtnelqotun — Weltweiter KI-Immobilienfinder',
+  title: 'gtiqeztun — Weltweiter KI-Immobilienfinder',
   description:
     'Finde dein Traumhaus überall auf der Welt mit KI-Chat, dynamischem Formular, Amazon-Style Übersicht und persönlichem KI-Buddy.',
 };

@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+﻿import { NextResponse } from 'next/server';
 import { extractJson, generateWithFallback } from '@/lib/gemini';
 import { resolveCoordinates } from '@/lib/geo';
 import { getFallbackImages, tryFetchOgImage } from '@/lib/image-fetcher';
@@ -314,7 +314,7 @@ CRITICAL: Only include real listings with their EXACT individual listing URL (NO
       notes: string,
       sources: GroundingSource[]
     ) => ({
-      systemInstruction: `Du bist die schnelle Immobilien-Analyse-Engine von "gtnelqotun".
+      systemInstruction: `Du bist die schnelle Immobilien-Analyse-Engine von "gtiqeztun".
 Erzeuge aus den Live-Suchergebnissen EXAKT 7 bis 8 unterschiedliche, echte Immobilien-Angebote als valides JSON auf DEUTSCH.
 WICHTIG:
 - Für "sourceUrl": Nutze AUSSCHLIESSLICH die exakte tiefe Inserat-URL aus "Echte Web-URLs". NIEMALS nur die Startseite! Falls du keine exakte Detail-URL hast, lasse "sourceUrl" leer ("").
