@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { extractJson, generateWithFallback } from '@/lib/gemini';
+import { resolveCoordinates } from '@/lib/geo';
 import { getFallbackImages, tryFetchOgImage } from '@/lib/image-fetcher';
 import {
   computeRealMatchScore,
@@ -225,6 +226,7 @@ export async function POST(request: Request) {
               hasDirectListingUrl: true,
               images: item.images,
               isRealImage: true,
+              ...resolveCoordinates(districtLabel, item.city, 'Armenien', item.id),
             } as PropertyListing;
           })
           .filter((x): x is PropertyListing => x !== null);
@@ -557,6 +559,7 @@ ${JSON.stringify(sources, null, 2)}`,
           hasDirectListingUrl,
           images,
           isRealImage: Boolean(ogImage),
+          ...resolveCoordinates(raw.district, raw.city || city, raw.country || country, raw.id || `p${page}-${index}`),
           agentTips: Array.isArray(raw.agentTips) ? raw.agentTips : [],
         };
       })

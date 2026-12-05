@@ -75,7 +75,31 @@ export interface PropertyListing {
   hasDirectListingUrl?: boolean;
   images: string[];
   isRealImage?: boolean;
+  lat?: number;
+  lng?: number;
+  fullDescription?: string;
   agentTips?: string[];
+}
+
+export interface UserProfile {
+  id: string;
+  email: string;
+  name: string;
+  createdAt: number;
+}
+
+export interface PriceAlert {
+  id: string;
+  email: string;
+  destination: string;
+  country: string;
+  maxPriceEur: number;
+  minRooms: number;
+  propertyType: string;
+  active: boolean;
+  createdAt: number;
+  lastCheckedAt?: number;
+  lastMatchedCount?: number;
 }
 
 export interface GroundingSource {

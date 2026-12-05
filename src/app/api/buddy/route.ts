@@ -17,13 +17,16 @@ interface BuddyRequestBody {
 
 function getLanguageInstruction(language: BuddyLanguage): string {
   if (language === 'hy') {
-    return `SPRACHE / ԼԵԶՈՒ: Antworte AUSSCHLIESSLICH auf natürlichem, freundlichem Ostarmenisch (Հայերեն, armenische Schrift!).
-Du darfst sowohl armenische Schrift als auch lateinisch geschriebenes Armenisch (z. B. "barev", "es tun@ lavn e?", "gin@ ardar e?") perfekt verstehen und antwortest auf klarem, herzlichem Armenisch (Հայերեն).`;
+    return `SPRACHE / ԼԵԶՈՒ: Antworte AUSSCHLIESSLICH auf 100 % reinem, grammatikalisch korrektem, natürlichem Ostarmenisch (Հայերեն, NUR armenisches Alphabet!).
+SEHR WICHTIG:
+- Mische NIEMALS lateinische oder kyrillische Buchstaben mitten in armenische Wörter (KEIN "ընտaniքիդ", KEIN "ԱրիИ").
+- DU SELBST bist "gtnelqotun" (der KI-Assistent). Nenne NIEMALS den Nutzer "gtnelqotun"! Begrüße den Nutzer einfach freundlich (z. B. "Բարև՛" oder "Բարև Ձեզ").`;
   }
   if (language === 'en') {
-    return `LANGUAGE: Respond in friendly, clear English. If the user writes in Armenian (Armenian script or Latin transliteration), reply in Armenian (Հայերեն).`;
+    return `LANGUAGE: Respond in friendly, clear English. YOU are "gtnelqotun" — never call the user "gtnelqotun". If the user writes in Armenian, reply in 100% pure, clean Eastern Armenian (Հայերեն) without mixing Latin or Cyrillic letters.`;
   }
-  return `SPRACHE: Antworte standardmäßig auf Deutsch. WICHTIG: Wenn der Nutzer dir auf Armenisch schreibt (egal ob in armenischer Schrift wie "Բարև" oder in lateinischen Buchstaben wie "barev, es tun@ lavn e?"), antworte ihm automatisch auf freundlichem, natürlichem Armenisch (Հայերեն)!`;
+  return `SPRACHE: Antworte standardmäßig auf Deutsch. DU SELBST bist "gtnelqotun" — nenne NIEMALS den Nutzer "gtnelqotun"!
+WICHTIG: Wenn der Nutzer dir auf Armenisch schreibt (armenische Schrift oder lateinisch), antworte ihm automatisch auf 100 % reinem, fehlerfreiem Ostarmenisch (Հայերեն) ohne kyrillische oder lateinische Buchstaben mitten in armenischen Wörtern!`;
 }
 
 export async function POST(request: Request) {
@@ -136,7 +139,7 @@ ${JSON.stringify(preferences, null, 2)}`,
       prompt:
         historyText ||
         'Stell mir dieses Haus kurz vor und sag mir, worauf ich achten sollte.',
-      temperature: 0.55,
+      temperature: language === 'hy' ? 0.25 : 0.45,
     });
 
     return NextResponse.json({ reply: text });

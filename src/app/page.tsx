@@ -1,16 +1,21 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   ExternalLink,
   Globe2,
   Heart,
+  LayoutGrid,
   Loader2,
+  Map as MapIcon,
   PlusCircle,
   Sparkles,
   TrendingUp,
 } from 'lucide-react';
+import { AlertsPanel } from '@/components/AlertsPanel';
+import { AuthModal } from '@/components/AuthModal';
 import { CompareDrawer } from '@/components/CompareDrawer';
 import {
   DEFAULT_FILTERS,
@@ -26,10 +31,24 @@ import type {
   ChatMessage,
   CurrencyCode,
   DynamicFormSchema,
+  PriceAlert,
   PropertyListing,
   SearchResponse,
   UserPreferences,
+  UserProfile,
 } from '@/lib/types';
+
+const PropertyMap = dynamic(
+  () => import('@/components/PropertyMap').then((m) => m.PropertyMap),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="h-[580px] rounded-2xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 flex items-center justify-center text-sm text-stone-500">
+        Lade interaktive Weltkarte...
+      </div>
+    ),
+  }
+);
 
 const WELCOME_MESSAGES: Record<BuddyLanguage, string> = {
   de: 'Willkommen bei gtnelqotun! 🏡 Sag mir einfach, in welchem Land oder welcher Stadt ihr ein Haus sucht (z. B. Armenien, Spanien, Jemen, Japan oder irgendwo sonst auf der Welt) — ich schicke dir sofort ein maßgeschneidertes Profi-Formular und lade dir echte, aktuell gelistete Häuser mit Original-Fotos & Direktlinks.',
@@ -46,9 +65,15 @@ const INITIAL_MESSAGE: ChatMessage = {
 
 export default function HomePage() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('chat');
+  const [resultsView, setResultsView] = useState<'grid' | 'map'>('grid');
   const [currency, setCurrency] = useState<CurrencyCode>('EUR');
   const [language, setLanguage] = useState<BuddyLanguage>('de');
   const [isDark, setIsDark] = useState(false);
+
+  // User account & synced data
+  const [user, setUser] = useState<UserProfile | null>(null);
+  const [authOpen, setAuthOpen] = useState(false);
+  const [alerts, setAlerts] = useState<PriceAlert[]>([]);
 
   // Chat & Form state
   const [messages, setMessages] = useState<ChatMessage[]>([INITIAL_MESSAGE]);
@@ -69,6 +94,7 @@ export default function HomePage() {
   const [compareList, setCompareList] = useState<PropertyListing[]>([]);
   const [compareOpen, setCompareOpen] = useState(false);
 
+  // Restore theme, local favorites, and logged-in user session
   useEffect(() => {
     try {
       const savedFavs = localStorage.getItem('gtnelqotun_favorites');
@@ -83,6 +109,19 @@ export default function HomePage() {
     } catch {
       // ignore storage errors
     }
+
+    fetch('/api/auth/me')
+      .then((r) => r.json())
+      .then((data) => {
+        if (data?.user) {
+          setUser(data.user);
+          if (Array.isArray(data.alerts)) setAlerts(data.alerts);
+          if (Array.isArray(data.favorites) && data.favorites.length > 0) {
+            setFavorites(data.favorites);
+          }
+        }
+      })
+      .catch(() => {});
   }, []);
 
   const toggleTheme = () => {
@@ -98,17 +137,28 @@ export default function HomePage() {
     });
   };
 
+  const persistFavorites = (next: PropertyListing[]) => {
+    try {
+      localStorage.setItem('gtnelqotun_favorites', JSON.stringify(next));
+    } catch {
+      // ignore
+    }
+    if (user) {
+      fetch('/api/favorites', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ favorites: next }),
+      }).catch(() => {});
+    }
+  };
+
   const toggleFavorite = (property: PropertyListing) => {
     setFavorites((prev) => {
       const exists = prev.some((p) => p.id === property.id);
       const next = exists
         ? prev.filter((p) => p.id !== property.id)
         : [property, ...prev];
-      try {
-        localStorage.setItem('gtnelqotun_favorites', JSON.stringify(next));
-      } catch {
-        // ignore
-      }
+      persistFavorites(next);
       return next;
     });
   };
@@ -122,6 +172,35 @@ export default function HomePage() {
       }
       return [...prev, property];
     });
+  };
+
+  const handleAuthSuccess = (payload: {
+    user: UserProfile;
+    favorites: PropertyListing[];
+    alerts: PriceAlert[];
+  }) => {
+    setUser(payload.user);
+    setAlerts(payload.alerts || []);
+
+    // Merge local favorites with cloud-synced favorites
+    const mergedMap = new Map<string, PropertyListing>();
+    for (const f of [...(payload.favorites || []), ...favorites]) {
+      mergedMap.set(f.id, f);
+    }
+    const merged = Array.from(mergedMap.values());
+    setFavorites(merged);
+
+    fetch('/api/favorites', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ favorites: merged }),
+    }).catch(() => {});
+  };
+
+  const handleLogout = async () => {
+    await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
+    setUser(null);
+    setAlerts([]);
   };
 
   const handleLanguageChange = (nextLang: BuddyLanguage) => {
@@ -292,7 +371,7 @@ export default function HomePage() {
         };
       });
     } catch {
-      // keep existing listings intact on transient error
+      // keep existing listings intact
     } finally {
       setIsLoadingMore(false);
     }
@@ -361,6 +440,7 @@ export default function HomePage() {
         onTabChange={setActiveTab}
         resultsCount={searchResult?.listings.length ?? 0}
         favoritesCount={favorites.length}
+        alertsCount={alerts.length}
         compareCount={compareList.length}
         onOpenCompare={() => setCompareOpen(true)}
         currency={currency}
@@ -368,6 +448,9 @@ export default function HomePage() {
         localCurrencyLabel={searchResult?.localCurrency}
         language={language}
         onLanguageChange={handleLanguageChange}
+        user={user}
+        onOpenAuth={() => setAuthOpen(true)}
+        onLogout={handleLogout}
         isDark={isDark}
         onToggleTheme={toggleTheme}
       />
@@ -384,7 +467,7 @@ export default function HomePage() {
           />
         )}
 
-        {/* TAB 2: Amazon-Style Marketplace Results */}
+        {/* TAB 2: Amazon-Style Marketplace Results + Interactive Map */}
         {activeTab === 'results' && (
           <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-6 space-y-6">
             {!searchResult ? (
@@ -397,7 +480,7 @@ export default function HomePage() {
                 </h2>
                 <p className="text-sm text-stone-500 dark:text-zinc-400">
                   Sag unserem KI-Assistenten kurz, wo du ein Haus suchst und
-                  füll das dynamische Formular aus — dann erscheinen hier deine
+                  füll das Profi-Formular aus — dann erscheinen hier deine
                   weltweiten Ergebnisse.
                 </p>
                 <button
@@ -418,7 +501,7 @@ export default function HomePage() {
                       <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#D96B43]">
                         <Sparkles className="w-3.5 h-3.5" />
                         <span>
-                          Multi-Portal KI-Suche · {searchResult.destination}
+                          Live-Suche · {searchResult.destination}
                         </span>
                       </div>
                       <h1 className="text-xl sm:text-2xl font-extrabold mt-0.5">
@@ -426,7 +509,36 @@ export default function HomePage() {
                         {searchResult.page || 1})
                       </h1>
                     </div>
+
                     <div className="flex flex-wrap items-center gap-2">
+                      {/* Grid vs Map View Toggle */}
+                      <div className="flex items-center bg-stone-100 dark:bg-zinc-950 p-0.5 rounded-xl border border-stone-200 dark:border-zinc-800 text-xs font-bold">
+                        <button
+                          type="button"
+                          onClick={() => setResultsView('grid')}
+                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg cursor-pointer transition-all ${
+                            resultsView === 'grid'
+                              ? 'bg-white dark:bg-zinc-800 text-[#141413] dark:text-white shadow-xs'
+                              : 'text-stone-500'
+                          }`}
+                        >
+                          <LayoutGrid className="w-3.5 h-3.5" />
+                          <span>Liste</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setResultsView('map')}
+                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg cursor-pointer transition-all ${
+                            resultsView === 'map'
+                              ? 'bg-[#D96B43] text-white shadow-xs'
+                              : 'text-stone-500'
+                          }`}
+                        >
+                          <MapIcon className="w-3.5 h-3.5" />
+                          <span>Karte</span>
+                        </button>
+                      </div>
+
                       <button
                         type="button"
                         disabled={isLoadingMore}
@@ -444,13 +556,14 @@ export default function HomePage() {
                             : '+36 weitere echte Häuser laden'}
                         </span>
                       </button>
+
                       <button
                         type="button"
                         onClick={() => setActiveTab('chat')}
                         className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-stone-200 dark:border-zinc-700 hover:border-[#D96B43] text-xs font-bold transition-colors cursor-pointer"
                       >
                         <ArrowLeft className="w-3.5 h-3.5" />
-                        Formular anpassen
+                        Formular
                       </button>
                     </div>
                   </div>
@@ -469,7 +582,6 @@ export default function HomePage() {
                     </div>
                   )}
 
-                  {/* Top Portals Directory for Endless Direct Browsing */}
                   {searchResult.portalLinks &&
                     searchResult.portalLinks.length > 0 && (
                       <div className="space-y-1.5 pt-1">
@@ -495,32 +607,9 @@ export default function HomePage() {
                         </div>
                       </div>
                     )}
-
-                  {/* All Live Discovered Web Sources */}
-                  {searchResult.sourcesUsed.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-stone-100 dark:border-zinc-800">
-                      <span className="text-[11px] font-bold text-stone-400 dark:text-zinc-500 mr-1">
-                        Durchsuchte Live-Quellen ({searchResult.sourcesUsed.length}):
-                      </span>
-                      {searchResult.sourcesUsed.map((src) => (
-                        <a
-                          key={src.url}
-                          href={src.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-stone-100 dark:bg-zinc-800 hover:bg-[#D96B43]/15 hover:text-[#D96B43] text-[11px] font-semibold text-stone-600 dark:text-zinc-300 transition-colors"
-                        >
-                          <span className="max-w-[160px] truncate">
-                            {src.title}
-                          </span>
-                          <ExternalLink className="w-2.5 h-2.5" />
-                        </a>
-                      ))}
-                    </div>
-                  )}
                 </div>
 
-                {/* Amazon-Style Layout: Filter Sidebar + Property Grid */}
+                {/* Amazon-Style Layout: Filter Sidebar + Grid OR Interactive Map */}
                 <div className="flex flex-col lg:flex-row gap-6 items-start">
                   <FilterSidebar
                     filters={filters}
@@ -543,6 +632,12 @@ export default function HomePage() {
                           Alle Filter zurücksetzen
                         </button>
                       </div>
+                    ) : resultsView === 'map' ? (
+                      <PropertyMap
+                        listings={filteredListings}
+                        currency={currency}
+                        onSelect={setSelectedProperty}
+                      />
                     ) : (
                       <>
                         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
@@ -560,15 +655,9 @@ export default function HomePage() {
                           ))}
                         </div>
 
-                        {/* Endless Load More Wave Button */}
                         <div className="rounded-2xl border border-dashed border-[#D96B43]/40 bg-[#D96B43]/5 p-6 text-center space-y-3">
                           <p className="text-sm font-bold text-[#141413] dark:text-white">
                             Noch nicht das perfekte Haus dabei?
-                          </p>
-                          <p className="text-xs text-stone-600 dark:text-zinc-400 max-w-lg mx-auto">
-                            gtnelqotun startet eine neue Live-Suchwelle über
-                            weitere Portale, Bezirke und Preisklassen und lädt
-                            dir bis zu 18 komplett neue Häuser dazu.
                           </p>
                           <button
                             type="button"
@@ -579,17 +668,12 @@ export default function HomePage() {
                             {isLoadingMore ? (
                               <>
                                 <Loader2 className="w-4 h-4 animate-spin" />
-                                <span>
-                                  Durchsuche weitere Websites nach neuen
-                                  Häusern...
-                                </span>
+                                <span>Lade weitere echte Häuser...</span>
                               </>
                             ) : (
                               <>
                                 <PlusCircle className="w-4 h-4" />
-                                <span>
-                                  Noch mehr echte Häuser laden (+36)
-                                </span>
+                                <span>Noch mehr echte Häuser laden (+36)</span>
                               </>
                             )}
                           </button>
@@ -606,15 +690,27 @@ export default function HomePage() {
         {/* TAB 3: Favorites */}
         {activeTab === 'favorites' && (
           <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-8 space-y-6">
-            <div>
-              <h1 className="text-2xl font-extrabold flex items-center gap-2">
-                <Heart className="w-6 h-6 text-rose-500 fill-rose-500" />
-                Deine Merkliste
-              </h1>
-              <p className="text-sm text-stone-500 dark:text-zinc-400 mt-1">
-                Alle gespeicherten Häuser bleiben lokal in deinem Browser
-                erhalten.
-              </p>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h1 className="text-2xl font-extrabold flex items-center gap-2">
+                  <Heart className="w-6 h-6 text-rose-500 fill-rose-500" />
+                  Deine Merkliste
+                </h1>
+                <p className="text-sm text-stone-500 dark:text-zinc-400 mt-1">
+                  {user
+                    ? `Synchronisiert mit deinem Konto (${user.email})`
+                    : 'Melde dich an, um deine Merkliste weltweit auf allen Geräten zu synchronisieren.'}
+                </p>
+              </div>
+              {!user && (
+                <button
+                  type="button"
+                  onClick={() => setAuthOpen(true)}
+                  className="px-4 py-2 rounded-xl bg-[#D96B43] text-white text-xs font-bold self-start cursor-pointer"
+                >
+                  Jetzt synchronisieren (Anmelden)
+                </button>
+              )}
             </div>
 
             {favorites.length === 0 ? (
@@ -645,9 +741,21 @@ export default function HomePage() {
             )}
           </div>
         )}
+
+        {/* TAB 4: Price Alerts per E-Mail */}
+        {activeTab === 'alerts' && (
+          <AlertsPanel
+            user={user}
+            alerts={alerts}
+            defaultDestination={searchResult?.destination || 'Armenien (Jerewan)'}
+            defaultMaxPrice={Number(lastPreferences.budgetMaxEur) || 100000}
+            onAlertsUpdated={setAlerts}
+            onRequestAuth={() => setAuthOpen(true)}
+          />
+        )}
       </main>
 
-      {/* Split-Screen Detail Modal + Live AI Buddy */}
+      {/* Split-Screen Detail Modal + Live AI Buddy + Deep-Scraper */}
       {selectedProperty && (
         <PropertyDetailModal
           property={selectedProperty}
@@ -673,6 +781,14 @@ export default function HomePage() {
           }
           onSelectProperty={setSelectedProperty}
           onClose={() => setCompareOpen(false)}
+        />
+      )}
+
+      {/* Login / Register Modal */}
+      {authOpen && (
+        <AuthModal
+          onSuccess={handleAuthSuccess}
+          onClose={() => setAuthOpen(false)}
         />
       )}
     </div>

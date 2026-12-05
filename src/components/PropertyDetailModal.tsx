@@ -7,10 +7,12 @@ import {
   BedDouble,
   Building2,
   Calendar,
+  Camera,
   CheckCircle2,
   ExternalLink,
   GraduationCap,
   Heart,
+  Loader2,
   MapPin,
   Maximize2,
   Scale,
@@ -59,7 +61,39 @@ export function PropertyDetailModal({
   onClose,
 }: PropertyDetailModalProps) {
   const [activeImage, setActiveImage] = useState(0);
+  const [galleryImages, setGalleryImages] = useState<string[]>(property.images);
+  const [deepDescription, setDeepDescription] = useState<string>(
+    property.fullDescription || ''
+  );
+  const [deepLoading, setDeepLoading] = useState(false);
+  const [deepStatus, setDeepStatus] = useState<string | null>(null);
   const deal = dealBadgeInfo(property.dealRating);
+
+  const runDeepScrape = async () => {
+    if (deepLoading) return;
+    setDeepLoading(true);
+    setDeepStatus(null);
+    try {
+      const res = await fetch('/api/deep-scrape', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: property.sourceUrl }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        const merged = [
+          ...new Set([...galleryImages, ...(data.images || [])]),
+        ];
+        setGalleryImages(merged);
+        if (data.description) setDeepDescription(data.description);
+        setDeepStatus(
+          `${merged.length} Original-Fotos geladen (${data.provider || 'native'})`
+        );
+      }
+    } finally {
+      setDeepLoading(false);
+    }
+  };
 
   return (
     <div
@@ -134,19 +168,36 @@ export function PropertyDetailModal({
           </div>
 
           <div className="p-5 sm:p-6 space-y-6">
-            {/* Gallery */}
+            {/* Gallery + Deep-Scraper Button */}
             <div className="space-y-2.5">
-              <div className="aspect-[16/9] rounded-2xl overflow-hidden bg-stone-200 dark:bg-zinc-800">
+              <div className="aspect-[16/9] rounded-2xl overflow-hidden bg-stone-200 dark:bg-zinc-800 relative">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={property.images[activeImage] || property.images[0]}
+                  src={galleryImages[activeImage] || galleryImages[0]}
                   alt={property.title}
                   className="w-full h-full object-cover"
                 />
+                <button
+                  type="button"
+                  disabled={deepLoading}
+                  onClick={runDeepScrape}
+                  className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-black/70 hover:bg-[#D96B43] text-white text-xs font-bold backdrop-blur-xs transition-colors cursor-pointer"
+                >
+                  {deepLoading ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Camera className="w-3.5 h-3.5" />
+                  )}
+                  <span>
+                    {deepLoading
+                      ? 'Lade alle Fotos...'
+                      : deepStatus || `Mehr Original-Fotos laden (${galleryImages.length})`}
+                  </span>
+                </button>
               </div>
-              {property.images.length > 1 && (
+              {galleryImages.length > 1 && (
                 <div className="flex gap-2 overflow-x-auto pb-1">
-                  {property.images.map((img, i) => (
+                  {galleryImages.map((img, i) => (
                     <button
                       key={`${img}-${i}`}
                       type="button"
@@ -165,6 +216,14 @@ export function PropertyDetailModal({
                       />
                     </button>
                   ))}
+                </div>
+              )}
+              {deepDescription && (
+                <div className="rounded-xl bg-[#FAF9F6] dark:bg-zinc-950 border border-stone-200/80 dark:border-zinc-800 p-3 text-xs text-stone-600 dark:text-zinc-300 leading-relaxed">
+                  <strong className="text-[#D96B43] block mb-1">
+                    Original-Beschreibung (Deep-Scraper):
+                  </strong>
+                  {deepDescription}
                 </div>
               )}
             </div>
