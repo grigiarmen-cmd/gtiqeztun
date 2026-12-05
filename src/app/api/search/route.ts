@@ -126,8 +126,8 @@ export async function POST(request: Request) {
           })
           .sort((a, b) => b.score - a.score);
 
-        // Keep up to 36 real houses per wave!
-        const topReal = scored.slice(0, 36);
+        // Keep up to 80 real matching houses per wave!
+        const topReal = scored.slice(0, 80);
 
         const listings: PropertyListing[] = topReal
           .map(({ item, score, dealRating, dealExplanation }) => {

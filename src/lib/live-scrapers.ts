@@ -217,51 +217,57 @@ export async function scrapeMyRealtyArmenia(
     }
   };
 
-  let baseListUrl = `https://myrealty.am/en/for-sale/${categoryPath}`;
+  const baseCategoryUrl = `https://myrealty.am/en/for-sale/${categoryPath}`;
+  const urlsToFetch: string[] = [];
 
-  // Use myrealty.am's native server-side price filter when a max budget is set!
-  if (maxBudgetUsd > 0) {
-    try {
-      const form = new URLSearchParams({
-        property_type: propertyTypeId,
-        search_item_type: '0',
-        sale_price: `1000-${maxBudgetUsd}`,
-        currency: 'USD',
-      });
-      const r = await fetch('https://myrealty.am/en/make_search_link/', {
-        method: 'POST',
-        body: form,
-        redirect: 'manual',
-        headers: {
-          'User-Agent': 'Mozilla/5.0',
-          'Content-Type': 'application/x-www-form-urlencoded',
-        },
-      });
-      const loc = r.headers.get('location');
-      if (loc && loc.startsWith('http')) {
-        baseListUrl = loc;
+  // 1. Query myrealty.am's exact preset price buckets in parallel when a max budget is set!
+  if (maxBudgetUsd > 0 && page === 1) {
+    const presetBuckets = [
+      { max: 40000, range: '20000-40000' },
+      { max: 60000, range: '40000-60000' },
+      { max: 80000, range: '60000-80000' },
+      { max: 100000, range: '80000-100000' },
+      { max: 150000, range: '100000-150000' },
+      { max: 200000, range: '150000-200000' },
+    ].filter((b) => b.max <= maxBudgetUsd + 15000);
+
+    const bucketUrls = await Promise.all(
+      presetBuckets.map(async (b) => {
+        try {
+          const form = new URLSearchParams({
+            property_type: propertyTypeId,
+            search_item_type: '0',
+            sale_price: b.range,
+            currency: 'USD',
+          });
+          const r = await fetch('https://myrealty.am/en/make_search_link/', {
+            method: 'POST',
+            body: form,
+            redirect: 'manual',
+            headers: {
+              'User-Agent': 'Mozilla/5.0',
+              'Content-Type': 'application/x-www-form-urlencoded',
+            },
+          });
+          const loc = r.headers.get('location');
+          return loc && loc.startsWith('http') ? loc : null;
+        } catch {
+          return null;
+        }
+      })
+    );
+
+    for (const loc of bucketUrls) {
+      if (loc) {
+        urlsToFetch.push(`${loc}?page=1`, `${loc}?page=2`);
       }
-    } catch {
-      // fall back to category URL
     }
   }
 
-  // Fetch 2 consecutive pages from the filtered search URL + 2 broader pages if needed
-  const pageA = (page - 1) * 2 + 1;
-  const pageB = pageA + 1;
-  const urlsToFetch = [
-    `${baseListUrl}?page=${pageA}`,
-    `${baseListUrl}?page=${pageB}`,
-  ];
-
-  // Also scan unfiltered pages in parallel when budget is set, in case filtered URL is narrow
-  if (maxBudgetEur > 0 && baseListUrl !== `https://myrealty.am/en/for-sale/${categoryPath}`) {
-    urlsToFetch.push(
-      `https://myrealty.am/en/for-sale/${categoryPath}?page=${pageA}`,
-      `https://myrealty.am/en/for-sale/${categoryPath}?page=${pageB}`,
-      `https://myrealty.am/en/for-sale/${categoryPath}?page=${pageB + 1}`,
-      `https://myrealty.am/en/for-sale/${categoryPath}?page=${pageB + 2}`
-    );
+  // 2. Scan 8 paginated pages in parallel per wave (up to 280+ real listings scanned per click!)
+  const startPage = (page - 1) * 8 + 1;
+  for (let p = startPage; p < startPage + 8; p++) {
+    urlsToFetch.push(`${baseCategoryUrl}?page=${p}`);
   }
 
   const responses = await Promise.all(urlsToFetch.map((u) => fetchHtml(u)));
@@ -280,21 +286,41 @@ export async function scrapeMyRealtyArmenia(
 
   // STRICT BUDGET ENFORCEMENT: Never show 700k € houses when user asked for 100k €!
   if (maxBudgetEur > 0) {
-    const withinBudget = combined.filter(
+    let withinBudget = combined.filter(
       (item) => item.priceEur <= maxBudgetEur
     );
+
+    // If detached houses under this budget are scarce (< 10), automatically ALSO scan apartments & new-builds <= budget!
+    if (withinBudget.length < 10 && categoryPath === 'houses') {
+      const extraUrls = [
+        `https://myrealty.am/en/for-sale/apartments?page=${page}`,
+        `https://myrealty.am/en/for-sale/apartments?page=${page + 1}`,
+        `https://myrealty.am/en/for-sale/apartments?page=${page + 2}`,
+        `https://myrealty.am/en/for-sale/new-builds?page=${page}`,
+        `https://myrealty.am/en/for-sale/new-builds?page=${page + 1}`,
+      ];
+      const extraHtmls = await Promise.all(extraUrls.map((u) => fetchHtml(u)));
+      for (const html of extraHtmls) {
+        if (!html) continue;
+        for (const item of parseMyRealtyCards(html)) {
+          if (!seen.has(item.url) && item.priceEur <= maxBudgetEur) {
+            seen.add(item.url);
+            withinBudget.push(item);
+          }
+        }
+      }
+    }
+
     if (withinBudget.length > 0) {
       return withinBudget;
     }
-    // If literally 0 houses are <= exact budget on these pages, allow up to +15% max and sort cheapest first
     const closeBudget = combined
       .filter((item) => item.priceEur <= Math.round(maxBudgetEur * 1.15))
       .sort((a, b) => a.priceEur - b.priceEur);
     if (closeBudget.length > 0) {
       return closeBudget;
     }
-    // Last resort: return the cheapest real listings sorted by price ascending so user sees the lowest real market prices
-    return [...combined].sort((a, b) => a.priceEur - b.priceEur).slice(0, 18);
+    return [...combined].sort((a, b) => a.priceEur - b.priceEur).slice(0, 24);
   }
 
   return combined;
