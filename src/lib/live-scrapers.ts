@@ -273,14 +273,26 @@ export async function scrapeMyRealtyArmenia(
   const responses = await Promise.all(urlsToFetch.map((u) => fetchHtml(u)));
 
   const combined: ScrapedRawProperty[] = [];
-  const seen = new Set<string>();
+  const seenUrls = new Set<string>();
+  const seenFingerprints = new Set<string>();
+  const seenImages = new Set<string>();
+
   for (const html of responses) {
     if (!html) continue;
     for (const item of parseMyRealtyCards(html)) {
-      if (!seen.has(item.url)) {
-        seen.add(item.url);
-        combined.push(item);
+      const fp = `${item.district.toLowerCase()}|${item.street.toLowerCase()}|${item.priceEur}`;
+      const primaryImg = (item.images[0] || '').split('?')[0];
+      if (
+        seenUrls.has(item.url) ||
+        seenFingerprints.has(fp) ||
+        (primaryImg && seenImages.has(primaryImg))
+      ) {
+        continue;
       }
+      seenUrls.add(item.url);
+      seenFingerprints.add(fp);
+      if (primaryImg) seenImages.add(primaryImg);
+      combined.push(item);
     }
   }
 
@@ -303,8 +315,17 @@ export async function scrapeMyRealtyArmenia(
       for (const html of extraHtmls) {
         if (!html) continue;
         for (const item of parseMyRealtyCards(html)) {
-          if (!seen.has(item.url) && item.priceEur <= maxBudgetEur) {
-            seen.add(item.url);
+          const fp = `${item.district.toLowerCase()}|${item.street.toLowerCase()}|${item.priceEur}`;
+          const primaryImg = (item.images[0] || '').split('?')[0];
+          if (
+            !seenUrls.has(item.url) &&
+            !seenFingerprints.has(fp) &&
+            (!primaryImg || !seenImages.has(primaryImg)) &&
+            item.priceEur <= maxBudgetEur
+          ) {
+            seenUrls.add(item.url);
+            seenFingerprints.add(fp);
+            if (primaryImg) seenImages.add(primaryImg);
             withinBudget.push(item);
           }
         }
